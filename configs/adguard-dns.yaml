@@ -1,0 +1,18 @@
+# Auszug aus AdGuardHome.yaml — nur die für dieses Repo relevanten Abschnitte
+# (DNS-Rewrites und Upstream-Resolver). Die reale Datei liegt nicht im Repo,
+# siehe Backup/AdGuardHome.yaml (bewusst nicht öffentlich, im privaten Repo
+# per .gitignore ausgeschlossen — enthält u.a. den Nutzer-Account).
+#
+# Kontext: adguard.aitzets.com ist der einzige DNS-Server im Netz (LXC 100,
+# 192.168.30.13). Fällt er aus, funktioniert kein *.aitzets.com-Name mehr,
+# siehe ../docs/Zielzustand.md.
+
+rewrites:
+  - domain: "*.aitzets.com"
+    answer: "192.168.30.11"  # NPM — jeder Subdomain-Aufruf landet zuerst hier
+
+dns:
+  upstream_dns:
+    - "https://cloudflare-dns.com/dns-query"
+    - "tls://1.1.1.1"
+    - "tls://1.0.0.1"

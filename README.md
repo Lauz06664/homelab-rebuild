@@ -66,7 +66,9 @@ docs/
 diagrams/
   netzwerktopologie.md  Physische Verkabelung, VLANs, Firewall-Zonenmodell
 configs/
-  ...                   Bereinigte Konfigurationsbeispiele (keine echten Secrets/Tokens)
+  ...                   Echte Konfigurationsauszüge (NPM, AdGuard, PBS) + Hintergrund-Docs, siehe configs/README.md
+scripts/
+  health-check.sh        Health-Check für AdGuard/NPM/PBS, siehe scripts/README.md
 ```
 
 ## Status
