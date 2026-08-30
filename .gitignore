@@ -1,0 +1,8 @@
+# Nichts Sensibles soll hier je reinrutschen — auch nicht aus Versehen.
+*.env
+*credentials*
+*.key
+*.pem
+*token*
+*.bak
+.DS_Store
