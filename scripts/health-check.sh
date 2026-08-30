@@ -17,11 +17,14 @@
 # Exit-Code ist eine Bitmaske, damit auch mehrere gleichzeitige Probleme im
 # einzelnen Rückgabewert erkennbar bleiben (Werte addieren sich):
 #   0  = alles OK
-#   1  = AdGuard antwortet nicht
+#   1  = AdGuard antwortet nicht (oder Rewrite *.aitzets.com zeigt falsch)
 #   2  = NPM nicht erreichbar
 #   4  = /mnt/pbs-datastore nicht gemountet
 #   8  = letzter Snapshot fehlt oder ist älter als 48h
 # Beispiel: 6 bedeutet NPM down UND Mount fehlt gleichzeitig.
+# Wichtig: Fehlt der Mount (4), wird Check 4 nur übersprungen, nicht separat
+# als "8" mitgezählt — 4 impliziert dann automatisch, dass der Snapshot-Status
+# unbekannt ist, es wird nichts behauptet, was gar nicht geprüft wurde.
 
 set -euo pipefail
 
@@ -35,10 +38,20 @@ EXIT_CODE=0
 
 echo "== Homelab Health-Check =="
 
-# --- 1. AdGuard: antwortet DNS überhaupt? ---
+# --- 1. AdGuard: antwortet DNS UND stimmt der Rewrite noch? ---
+# Nicht nur auf irgendeine Antwort prüfen, sondern gegen den erwarteten
+# Rewrite-Ziel-Wert (siehe configs/adguard-dns.yaml, ../docs/Zielzustand.md).
+# Der wahrscheinlichere Fehlerfall ist nicht "AdGuard tot", sondern "AdGuard
+# lebt, aber der Rewrite ist weg" — das würde eine reine
+# Leer-Antwort-Prüfung nicht erkennen.
+NPM_REWRITE_TARGET="192.168.30.11"
 echo -n "[1/4] AdGuard DNS (${ADGUARD_IP})... "
-if ANSWER=$(dig +short +time=2 +tries=1 "@${ADGUARD_IP}" ha.aitzets.com A 2>/dev/null) && [[ -n "$ANSWER" ]]; then
+ANSWER=$(dig +short +time=2 +tries=1 "@${ADGUARD_IP}" ha.aitzets.com A 2>/dev/null) || true
+if [[ "$ANSWER" == "$NPM_REWRITE_TARGET" ]]; then
   echo "OK ($ANSWER)"
+elif [[ -n "$ANSWER" ]]; then
+  echo "FEHLER — antwortet, aber Rewrite zeigt auf ${ANSWER} statt ${NPM_REWRITE_TARGET}"
+  EXIT_CODE=$((EXIT_CODE + 1))
 else
   echo "FEHLER — keine Antwort"
   EXIT_CODE=$((EXIT_CODE + 1))
@@ -88,8 +101,10 @@ if [[ "$MOUNT_OK" -eq 1 ]]; then
     fi
   fi
 else
-  echo "übersprungen (Mount fehlt bereits, siehe Check 3)"
-  EXIT_CODE=$((EXIT_CODE + 8))
+  # Kein zusätzliches "+8" hier — der fehlende Mount ist bereits über Check 3
+  # (Bit 4) im Exit-Code erfasst. Ein zweites Bit zu setzen würde behaupten,
+  # der Snapshot sei geprüft und zu alt, obwohl er gar nicht geprüft wurde.
+  echo "übersprungen (Mount fehlt bereits, siehe Check 3 — Bit 4 deckt das ab)"
 fi
 
 echo "== Ergebnis: Exit-Code ${EXIT_CODE} =="
