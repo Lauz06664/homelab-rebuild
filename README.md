@@ -52,6 +52,8 @@ Ein paar Stellen aus `docs/Fortschritt.md`, die über reines Klicken hinausgehen
 
 **Home Assistant hinter Reverse Proxy — Konfigurationsort hat sich verschoben.** Ab HA 2026.8 wird `trusted_proxies`/`use_x_forwarded_for` nicht mehr aus `configuration.yaml` gelesen (wird beim Start stillschweigend ignoriert), sondern muss über die UI unter Netzwerk-Einstellungen gesetzt werden — inklusive eines 5-Minuten-Bestätigungsfensters als Aussperrschutz. Ohne dieses Wissen sieht das Problem wie ein klassischer Proxy-Header-Fehler aus; die eigentliche Ursache war eine Verhaltensänderung zwischen HA-Versionen.
 
+**Subnetz-gebundene Smart-Home-Protokolle über VLAN-Grenzen.** Bei der ioBroker-Migration ließ sich der Saugroboter (Xiaomi miio) aus dem Server-VLAN nicht ansprechen — Token korrekt, Ping ok, trotzdem keine Antwort. Mit einem miio-Hello-Paket (UDP 54321) von beiden Seiten getestet: aus dem Server-VLAN Stille, aus dem IoT-VLAN sofort Antwort. Dieselbe Ursache (lokales Subnetz bzw. Multicast) erklärte die Shelly-Gen1-Warnungen. Lösung: Home Assistant bekam eine zweite NIC im IoT-VLAN — mit dokumentiertem Preis (HA sitzt dort an der Firewall vorbei).
+
 **Non-root-Schreibzugriff vor dem Aufbau verifizieren, nicht danach.** Aus dem NFS-Fehlschlag mitgenommen: beim iSCSI-Aufbau wurde der Schreibzugriff des `backup`-Users explizit getestet (`su backup -s /bin/bash -c 'touch ... && rm ...'`), bevor die PBS-Datastore überhaupt angelegt wurde — statt es erst beim ersten echten Backup-Lauf zu bemerken.
 
 Mehr davon, inklusive aller Fehlversuche und Umwege: [`docs/Fortschritt.md`](docs/Fortschritt.md).
@@ -63,6 +65,7 @@ docs/
   Fortschritt.md       Laufendes Protokoll — jeder Schritt, jeder Fehler, chronologisch
   Zielzustand.md        Sollzustand der Architektur — wird bei jeder Änderung nachgeführt
   Offene-Punkte.md      Bekannte Lücken und aufgeschobene Entscheidungen
+  ioBroker-Migration.md Phase 3: Bestandsaufnahme, Geräte-Mapping ioBroker → HA, Entscheidungen
 diagrams/
   netzwerktopologie.md  Physische Verkabelung, VLANs, Firewall-Zonenmodell
 configs/
@@ -73,7 +76,7 @@ scripts/
 
 ## Status
 
-Grobarchitektur (Proxmox, Backup, Netzwerk-Dokumentation, Reliability-Fixes) steht. Offen: Home Assistant final einrichten und Migration von ioBroker (bewusst nicht Teil dieser ersten Version), siehe `docs/Offene-Punkte.md`.
+Grobarchitektur (Proxmox, Backup, Netzwerk-Dokumentation, Reliability-Fixes) steht. **Phase 3 (ioBroker → Home Assistant) läuft:** Seit 28.11.2026 sind alle Geräte in Home Assistant, die Automatisierungen laufen vorerst parallel weiter auf ioBroker. Offen: Automatisierungen, Dashboards und das Abschalten des ioBroker — siehe [`docs/ioBroker-Migration.md`](docs/ioBroker-Migration.md) und `docs/Offene-Punkte.md`.
 
 ## Über mich
 

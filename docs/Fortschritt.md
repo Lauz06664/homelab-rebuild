@@ -430,3 +430,31 @@ proxmox-backup-manager cert info | grep -i fingerprint
 
 **Offen:**
 - Beobachten, ob die Linkspeed bei U7 Outdoor/U7 Pro Oben wieder absinkt — falls ja, spricht das für ein Kabel- statt ein reines Software-/Firmware-Problem, dann Kabel/Port tauschen.
+
+---
+
+## 2026-11-28 — ioBroker → HA: Geräte-Migration (Automatisierungen bleiben auf ioBroker)
+
+**Phase:** 3 (ioBroker-Migration, Teil 1: Geräte)
+
+**Gemacht:**
+- Live-Bestandsaufnahme beider Systeme per SSH, rein lesend — bewusst nicht aus alten Notizen. ioBroker: 58 Adapter, ~60 Geräte, 61 Blockly-Skripte, Node-RED für Huawei per Modbus. Details und vollständiges Mapping: [`ioBroker-Migration.md`](ioBroker-Migration.md).
+- Grundregel für die ganze Phase: **am ioBroker wird nichts verändert**, die Automatisierungen laufen dort weiter. HA bekommt die Geräte parallel.
+- HA-Backup `vor-Core-Update-2026-11-28`, dann HA Core 2026.8.3 → 2026.11.3 per `ha core update`.
+- 7 fehlende Shellys (Gen2/3) per IP eingebunden, 14 Rollladen-Shellys (2PM Gen3) mit Gerätepasswort neu authentifiziert.
+- HACS installieren wollen — der offizielle Installer bricht ab 2026.11 bewusst ab, HACS ist durch den eingebauten **Marketplace** ersetzt. Darüber Meross LAN, go-e APIv2 Connect und Kia Uvo installiert. Škoda über die neue offizielle Core-Integration statt des abgekündigten MySkoda.
+- Core-Integrationen eingerichtet: Amazon Devices (Alexa), myUplink (NIBE), Husqvarna Automower, Reolink, LG webOS TV, Ping (überwacht den ioBroker-Pi), TP-Link (2 Tapo-Kameras).
+- Saugroboter: Roborock-Integration scheiterte („No account was found") — der S7 hängt an der Mi-Home-App, nicht an der Roborock-App. Xiaomi-Cloud-Login aus HA scheiterte ebenfalls. Lokal über Xiaomi Miio mit Token versucht → „Verbindung fehlgeschlagen".
+- Ursache eingegrenzt: miio-Geräte antworten nur auf Anfragen aus dem eigenen Subnetz. Per UDP-Hello-Test bestätigt (aus VLAN 30 keine Antwort, aus VLAN 178 sofort). Dieselbe Ursache steckte hinter den 12 Shelly-Gen1-Meldungen „Push-Update fehlgeschlagen" (CoIoT-Multicast).
+- VM 110 eine zweite NIC gegeben: `vmbr0`, VLAN-Tag 178, VirtIO, Firewall aus. Erst nach Herunterfahren + Starten der VM in Proxmox sichtbar (HA-Neustart reicht nicht). `enp6s19` bekam 192.168.178.121, in UniFi als Fixed IP reserviert. In HA beide Netzwerkadapter aktiviert (Auto-Konfiguration aus).
+- Tapo-Kamera: ONVIF/RTSP-Ports zu, TP-Link-Integration mit `Device response did not match our challenge` abgelehnt. Behoben durch **Tapo Lab → Drittanbieter-Kompatibilität** in der Tapo-App.
+
+**Ergebnis:** Alle erreichbaren Geräte aus dem ioBroker sind in HA, zusätzlich eine zweite Tapo-Kamera, die im ioBroker nie eingebunden war. HA zeigt keine Reparaturmeldungen mehr. ioBroker unverändert, Automatisierungen laufen dort weiter.
+
+**Probleme:**
+- Mehrere Wege führten ins Leere (HACS, MySkoda, Roborock, Xiaomi-Cloud-Login, ONVIF) — jeweils Ursache gefunden statt weiterprobiert.
+- Proxmox-Hardwareänderung erst nach Kaltstart der VM aktiv.
+
+**Offen:**
+- Huawei LUNA2000 bleibt am ioBroker (Modbus nur eine Verbindung).
+- Automatisierungen, Dashboards, Abschalten des ioBroker-Pis — siehe `Offene-Punkte.md`.

@@ -1,0 +1,111 @@
+# ioBroker → Home Assistant Migration
+
+Phase 3. Ziel: Alle Geräte in Home Assistant (VM 110) verfügbar machen. **Die Automatisierungen bleiben vorerst bewusst auf dem ioBroker** — beide Systeme laufen parallel auf denselben Geräten, am ioBroker wird nichts verändert.
+
+Stand: **28.11.2026** — Geräte-Migration abgeschlossen, Automatisierungen noch komplett auf ioBroker.
+
+---
+
+## Ausgangslage (Live-Bestandsaufnahme 28.11.2026)
+
+Bewusst direkt an beiden Systemen erhoben (per SSH, nur lesend), nicht aus älteren Notizen.
+
+### ioBroker
+
+| | |
+|---|---|
+| Host | Raspberry Pi 4 (4 GB), Hostname `iobroker-neu`, 192.168.178.210 (IoT-VLAN) |
+| OS | Raspbian 11 (Bullseye) — **ohne Sicherheitsupdates mehr** |
+| js-controller | 7.2.5, Node.js 22 |
+| Datenbank | jsonl (Objects + States), ~25.000 Objekte |
+| Last | Load ~4, 2,5 von 3,7 GB RAM belegt — deutlich ausgelastet |
+| Adapter | 58 installiert, davon die meisten aktiv |
+| Automatisierungen | 61 Blockly-Skripte (60 aktiv), 198 Aliase (fast alle auf Shelly), 256 eigene Datenpunkte unter `0_userdata.0` |
+| Node-RED | 1 Flow-Set: Huawei LUNA2000 per Modbus TCP (Dongle 192.168.178.24:502) → schreibt in `0_userdata.0.Huawei` |
+
+### Home Assistant vorher
+
+HA OS 18.2, Core 2026.8.3. Bereits eingebunden: 12 Shelly Gen1, 18 Shelly Gen2/3 (davon 14 Rollladen-2PM mit abgelaufener Authentifizierung), Hue, Google Cast, Synology, Apple TV, PlayStation, Met.no. Kein HACS, keine Automatisierungen, kaum Bereiche zugeordnet.
+
+---
+
+## Geräte-Mapping
+
+| ioBroker-Adapter | Geräte | HA-Integration | Status |
+|---|---|---|---|
+| `shelly.0` (Gen1, CoAP) | 12× Shelly 1 (Licht) | Shelly (Core) | ✅ |
+| `shelly.0` | 2× Button, 1× Dimmer, 2× Shelly 2.5 „Ersatz" | — | 💤 offline (Buttons schlafen, Dimmer seit 05/2024, 2.5er seit 2025) |
+| `shelly.1` (Gen2/3, MQTT) | 14× 2PM Gen3 (Rollläden), Rolltor (Plus 2PM), 3× Mini Gen3, Plug S Gen3, Plus 1, 3× Plus 1PM, Pro 3 (Heizstab) | Shelly (Core) | ✅ — 7 neu per IP eingebunden, 14 Rollläden neu authentifiziert |
+| `shelly.1` | Plus 1PM Waschmaschine | Shelly (Core) | 💤 offline zum Zeitpunkt der Migration |
+| `meross.0` | Garagentor, Licht Esszimmer, Luftentfeuchter Bad, Wohnzimmer Lampe, Pumpen-Schalter | Meross LAN (Marketplace) | ✅ |
+| `meross.0` | Luftraum Lampe, NAS-Steckdose, Repeater-Steckdose | Meross LAN | 💤 offline |
+| `go-e.0` | go-e Wallbox | go-e APIv2 Connect (Marketplace), lokal | ✅ |
+| `vw-connect.0` | Škoda Enyaq | Škoda (Core, neu seit 2026.11) | ✅ |
+| `bluelink.0` | Kia E-Niro | Kia Uvo / Hyundai Bluelink (Marketplace) | ✅ |
+| `alexa2.1` | Echo-Geräte | Amazon Devices (Core) | ✅ |
+| `myuplink.0` | NIBE SMO S40 (Wärmepumpe) | myUplink (Core) | ✅ |
+| `husqvarna-automower.0` | Automower 430X | Husqvarna Automower (Core) | ✅ (im ioBroker getrennt) |
+| `reolink.0/.1` | 2 Kameras | Reolink (Core) | ✅ |
+| `onvif.0` | Tapo C520WS | TP-Link Smart Home (Core) | ✅ — zusätzlich Tapo C325WB gefunden, die im ioBroker gar nicht eingebunden war |
+| `mihome-vacuum.0` | Roborock S7 (`roborock.vacuum.a15`, Mi-Home-App) | Xiaomi Miio (Core), lokal mit Token | ✅ |
+| `chromecast.0` | Google Home, LG TV | Google Cast, LG webOS TV (Core) | ✅ |
+| `hue.0` | — | Philips Hue (Core) | ✅ (war in HA schon da, ioBroker-Adapter deaktiviert) |
+| `ping.0` | — | Ping (Core) | ✅ HA pingt den ioBroker-Pi („ioBroker Erreichbarkeit") |
+| Node-RED Modbus | Huawei LUNA2000 | — | ⏸️ bleibt am ioBroker, siehe unten |
+| `tapo.0` | Tapo-Steckdosen | — | ❌ existieren nicht mehr |
+| `fritzdect`, `tr-064` ×6 | — | — | ⏸️ bewusst nicht migriert (Adapter laufen, liefern im ioBroker aber keine Datenpunkte) |
+| `telegram.1`, `ical.0/.1`, `email` | — | — | ⏸️ bewusst nicht migriert |
+| `awattar`, `fuelpricemonitor`, Wetter (`yr`, `openweathermap`, `weatherunderground`) | — | Met.no in HA vorhanden | ⏸️ erst relevant, wenn die Automatisierungen umziehen |
+| `vis`, `vis-2`, `iqontrol`, `flot`, `history` | Visualisierung/Historie | HA-Dashboards, Recorder | ⏸️ kommt mit den Dashboards |
+
+---
+
+## Was dabei gemacht wurde
+
+1. **Backup vor jeder Änderung:** HA-Backup `vor-Core-Update-2026-11-28`, danach Core **2026.8.3 → 2026.11.3**.
+2. **Fehlende Shellys per IP eingebunden** (HA lag im Server-VLAN und konnte sie nicht selbst entdecken), Geräte mit den ioBroker-Namen benannt.
+3. **14 Rollladen-Shellys (2PM Gen3) neu authentifiziert** — die Geräte haben ein Gerätepasswort, HA kannte es nicht mehr („Authentifizierung abgelaufen").
+4. **HACS gibt es ab HA 2026.11 nicht mehr.** Der offizielle Installer bricht auf 2026.11+ bewusst ab — ersetzt durch den eingebauten **Marketplace** (Einstellungen → Marketplace, kein GitHub-Login nötig). Darüber: Meross LAN, go-e APIv2 Connect, Kia Uvo.
+5. **MySkoda (Community) ist End-of-Life** — stattdessen die offizielle Škoda-Integration aus Core 2026.11.
+6. **Zweite Netzwerkkarte für VM 110 im IoT-VLAN 178** — siehe nächster Abschnitt.
+7. **Tapo-Kamera:** ONVIF (2020) und RTSP (554) waren zu, der ioBroker hatte die Kamera schon seit 04/2026 verloren. TP-Link-Integration scheiterte zuerst mit `Device response did not match our challenge`, bis in der Tapo-App **Tapo Lab → Drittanbieter-Kompatibilität** aktiviert war.
+
+---
+
+## Architekturentscheidung: HA bekommt ein Bein ins IoT-VLAN
+
+**Problem:** Zwei Gerätetypen sprechen nur mit Clients im **eigenen Subnetz**:
+
+- **Xiaomi miio** (Saugroboter): Gerät antwortet auf Anfragen aus fremden Subnetzen schlicht nicht. Getestet mit einem miio-Hello-Paket (UDP 54321): aus dem Server-VLAN keine Antwort, vom ioBroker-Pi im IoT-VLAN sofort Antwort.
+- **Shelly Gen1 (CoIoT)**: Status-Updates kommen per Multicast im lokalen Netz. HA im Server-VLAN bekam sie nicht → 12 Reparaturmeldungen „Push-Update fehlgeschlagen", HA musste pollen. Der Shelly-eigene Workaround (CoIoT-Peer auf HA umstellen) war keine Option, weil dann der ioBroker die Updates verliert.
+
+**Lösung:** VM 110 hat eine zweite NIC: `vmbr0`, **VLAN-Tag 178**, VirtIO, Proxmox-Firewall aus.
+
+| Interface | Netz | Adresse | Rolle |
+|---|---|---|---|
+| `enp6s18` | Server (VLAN 30) | 192.168.30.12, statisch | Primär — Web-UI, NPM, Default-Route (Metric 100) |
+| `enp6s19` | IoT (VLAN 178) | 192.168.178.121, UniFi-Fixed-IP | Gerätekommunikation, Discovery (Metric 101) |
+
+In HA unter **Einstellungen → System → Netzwerk → Netzwerkadapter** die Auto-Konfiguration abgeschaltet und beide Adapter aktiviert, danach Core-Neustart. Ergebnis: Saugroboter antwortet, die Gen1-Reparaturmeldungen sind weg.
+
+**Stolperstein:** Ein HA-Neustart reicht für neue Proxmox-Hardware nicht — die VM muss in Proxmox **heruntergefahren und neu gestartet** werden.
+
+**Preis der Entscheidung:** HA ist jetzt *dual-homed* und sitzt damit an der Firewall vorbei direkt im IoT-Netz. Die Regel „Block IoT to All Internal" schützt HA nicht mehr vor IoT-Geräten. Bewusst in Kauf genommen: HA steuert diese Geräte ohnehin, und der ioBroker-Pi sitzt seit jeher genauso im IoT-VLAN. Achtung: Auf HAOS ist `net.ipv4.ip_forward=1` gesetzt (kommt von Docker). Solange kein Gerät HA als Gateway nutzt, wird darüber nichts zwischen den VLANs geroutet — es bleibt aber ein Punkt, den man kennen sollte (siehe `Offene-Punkte.md`).
+
+---
+
+## Bewusst offen / Risiken
+
+- **Huawei LUNA2000 bleibt am ioBroker.** Der Modbus-Dongle erlaubt praktisch nur eine Verbindung, die hält Node-RED. Ein paralleler Zugriff aus HA (Huawei Solar) würde die PV-Skripte im ioBroker stören. Erst angehen, wenn die PV-Automatisierungen umziehen (oder per Modbus-Proxy).
+- **Automatisierungen:** 61 Blockly-Skripte laufen weiter auf dem ioBroker. Sie hängen v. a. an `shelly.0/.1`, `meross.0`, `go-e.0`, `alexa2.1`, Wetter, `ping`, `ical` und an `alias.0`/`0_userdata.0` — diese Adapter dürfen bis zum Umzug nicht abgeschaltet werden.
+- **Bereits defekte Skript-Teile im ioBroker** (unabhängig von HA): zwei Skripte referenzieren `alexa2.0` (Instanz existiert nicht, nur `.1`/`.2`), eines `hue.0` (Adapter deaktiviert).
+- **Raspbian 11 auf dem ioBroker-Pi** ist ohne Sicherheitsupdates — ein Grund mehr, den Pi nach dem Umzug abzuschalten statt aufzurüsten.
+- **Tapo-Live-Bild:** RTSP braucht in der Tapo-App ein eigenes Kamerakonto pro Kamera.
+- **Offline-Geräte** (siehe Mapping) bei Wiederauftauchen in HA übernehmen oder endgültig ausmustern.
+
+## Nächste Schritte
+
+1. Bereiche (Räume) in HA anlegen und Geräte zuordnen.
+2. Automatisierungen Skript für Skript nach HA übertragen, danach den jeweiligen ioBroker-Teil abschalten.
+3. Dashboards (vis/iQontrol → HA-Dashboards).
+4. ioBroker-Pi abschalten.

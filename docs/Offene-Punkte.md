@@ -60,10 +60,21 @@ Diese wurden bewusst nicht eingeplant. Wenn einer davon doch soll: eigener Besch
 
 ---
 
-## Phase 3 — vorgemerkt, noch nicht ausgearbeitet
+## Phase 3 — ioBroker → HA Migration
 
-- **ioBroker → HA Migration.** Priorität für Phase 3 (24.08.2026) — soll komplett umgezogen werden, inklusive Dashboards. Läuft aber erst, wenn der Rest (Backup, Netzwerk-Aufräumarbeiten) stabil steht. Der Aufwand liegt nicht bei HA, sondern beim Neuanlernen der Geräte. Bei Zigbee kann der Stick oft samt Netzwerk übernommen werden — vorher klären, was für ein Funkstandard dahintersteckt.
-- **Multi-User-Dashboards mit kiosk-mode.** Konzept steht (eigener HA-User pro Person, non-admin, eigenes Default-Dashboard, kiosk-mode via HACS für gesperrte Sidebar). Zwei Vorbehalte: Dashboard-Benutzerbeschränkungen verstecken nur, sie schützen nicht — ein Non-Admin kommt per URL trotzdem woanders hin. Und kiosk-mode ist HACS, kann bei HA-Updates brechen.
+Details, Geräte-Mapping und Entscheidungen: [`ioBroker-Migration.md`](ioBroker-Migration.md).
+
+- [x] **Geräte nach HA übernehmen.** Erledigt am 28.11.2026 — alle erreichbaren Geräte laufen parallel in HA, ioBroker unverändert. Funkstandard-Frage hat sich erledigt: kein Zigbee im Einsatz, alles WLAN/LAN/Cloud.
+- [ ] **Automatisierungen umziehen.** 61 Blockly-Skripte im ioBroker, Skript für Skript nach HA übertragen und den ioBroker-Teil erst danach abschalten. Bis dahin dürfen `shelly.0/.1`, `meross.0`, `go-e.0`, `alexa2.1`, Wetter, `ping`, `ical`, `alias.0` und `0_userdata.0` im ioBroker nicht abgeschaltet werden.
+- [ ] **Huawei LUNA2000 (PV/Batterie).** Bleibt vorerst am ioBroker (Node-RED, Modbus TCP). Der Dongle erlaubt praktisch nur eine Modbus-Verbindung — erst mit den PV-Automatisierungen umziehen oder einen Modbus-Proxy davorsetzen.
+- [ ] **Bereiche/Räume in HA anlegen** und alle Geräte zuordnen (aktuell fast alles ohne Bereich).
+- [ ] **Dashboards** (ioBroker vis/vis-2/iQontrol → HA).
+- [ ] **ioBroker-Pi abschalten**, sobald nichts mehr davon abhängt. Läuft auf Raspbian 11 ohne Sicherheitsupdates und ist ausgelastet — nicht mehr aufrüsten.
+- [ ] **Defekte Skript-Teile im ioBroker** (bestand schon vorher, unabhängig von HA): zwei Skripte referenzieren `alexa2.0` (existiert nicht), eines `hue.0` (Adapter deaktiviert). Beim Umzug nach HA gleich richtig machen statt reparieren.
+- [ ] **Offline-Geräte klären:** Shelly Waschmaschine, Meross Luftraum Lampe / NAS-Steckdose / Repeater-Steckdose, Shelly Gen1 Dimmer und 2× Shelly 2.5 „Ersatz". Wieder in Betrieb nehmen (dann in HA übernehmen) oder ausmustern.
+- [ ] **Tapo-Kamerakonto** für RTSP-Live-Bild bei beiden Tapo-Kameras anlegen, falls das Live-Bild in HA nicht lädt.
+- [ ] **HA im IoT-VLAN absichern/prüfen.** VM 110 hängt seit 28.11.2026 zusätzlich direkt im IoT-VLAN (bewusste Entscheidung, siehe Migrations-Doku). HAOS hat durch Docker `ip_forward=1` — prüfen, dass HA nicht als Router zwischen VLAN 30 und 178 missbraucht werden kann.
+- **Multi-User-Dashboards mit kiosk-mode.** Konzept steht (eigener HA-User pro Person, non-admin, eigenes Default-Dashboard, kiosk-mode für gesperrte Sidebar). Zwei Vorbehalte: Dashboard-Benutzerbeschränkungen verstecken nur, sie schützen nicht — ein Non-Admin kommt per URL trotzdem woanders hin. Und kiosk-mode ist eine Community-Erweiterung, kann bei HA-Updates brechen. **Update 28.11.2026:** HACS gibt es ab HA 2026.11 nicht mehr — Community-Erweiterungen kommen jetzt über den eingebauten Marketplace.
 
 ~~**Goodnotes → Synology über WebDAV.**~~ Abgeblasen (Entscheidung 24.08.2026), nicht mehr geplant.
 

@@ -18,6 +18,15 @@ Wie das Homelab nach dem Rebuild aussehen soll — wird laufend nachgeführt, so
 
 Alle statisch vergeben, keine DHCP-Reservierungen.
 
+**Ergänzung 28.11.2026 — VM 110 hat eine zweite NIC im IoT-VLAN:**
+
+| IP | System | Hinweis |
+|---|---|---|
+| 192.168.178.121 | VM 110 — Home Assistant, `enp6s19` | `vmbr0` mit VLAN-Tag 178, DHCP mit UniFi-Fixed-IP (die einzige Reservierung in diesem Plan) |
+| 192.168.178.210 | ioBroker (Raspberry Pi) | läuft bis zum Abschluss der Migration parallel |
+
+Grund: Xiaomi miio und Shelly Gen1 (CoIoT) funktionieren nur im selben Subnetz. Primär bleibt `enp6s18` (192.168.30.12, Default-Route) — Web-UI und NPM ändern sich nicht. Der Switch-Port des Proxmox-Hosts lässt VLAN 178 also getaggt durch, zusätzlich zum untagged VLAN 30. Details: [`ioBroker-Migration.md`](ioBroker-Migration.md#architekturentscheidung-ha-bekommt-ein-bein-ins-iot-vlan).
+
 ---
 
 ## Netzwerktopologie (UniFi)
@@ -66,6 +75,8 @@ Die Zone „Hotspot" (Guest) ist von UniFi vordefiniert für nicht vertrauenswü
 - Guest bleibt durch die Hotspot-Zone komplett isoliert, ohne dass dafür einzelne Block-Regeln nötig sind.
 
 Kurz: IoT-Geräte sind das am stärksten eingeschränkte Netz (kein Zugriff auf andere Geräte, nur begrenzt auf den Server), Trusted und Management dürfen überallhin, Guest ist komplett abgeschottet außer Internet.
+
+**Ausnahme seit 28.11.2026:** Home Assistant (VM 110) hat zusätzlich eine NIC direkt im IoT-VLAN und wird für diese Verbindung daher nicht von der UniFi-Firewall gefiltert. Bewusste Entscheidung für die Gerätekommunikation, siehe [`ioBroker-Migration.md`](ioBroker-Migration.md#architekturentscheidung-ha-bekommt-ein-bein-ins-iot-vlan).
 
 ### Geräteübersicht
 
@@ -202,6 +213,14 @@ Proxmox-Weboberfläche kommt unter keinen Umständen nach außen.
 2. Ist der Rewrite `*.aitzets.com → 192.168.30.11` noch da?
 3. NPM erreichbar unter 192.168.30.11:81?
 4. Zeigt der DHCP-DNS auf 192.168.30.13 oder noch auf 1.1.1.1?
+
+### Home Assistant erreicht ein Gerät im IoT-VLAN nicht (Xiaomi, Shelly Gen1 „Push-Update fehlgeschlagen")
+1. Hat VM 110 noch ihre zweite NIC (`enp6s19`, 192.168.178.121)? In HA unter Einstellungen → System → Netzwerk.
+2. Sind unter **Netzwerkadapter** beide Adapter aktiviert (Auto-Konfiguration aus)? Nach Änderung HA Core neu starten.
+3. Nach Hardware-Änderungen an der VM in Proxmox: VM **herunterfahren und starten** — ein HA-Neustart übernimmt neue virtuelle Hardware nicht.
+
+### Community-Integration installieren
+HACS existiert ab HA 2026.11 nicht mehr. Stattdessen **Einstellungen → Marketplace** (eingebaut, kein GitHub-Login nötig). Vor dem Installieren prüfen, ob es inzwischen eine offizielle Core-Integration gibt (so geschehen bei Škoda).
 
 ### Home Assistant zeigt "400: Bad Request" über ha.aitzets.com
 Reverse-Proxy-Vertrauen fehlt oder wurde zurückgesetzt (z. B. nach einem HA-Update). Beheben unter **Einstellungen → System → Netzwerk → HTTP-Server → Reverse-Proxy** — siehe oben unter "Proxy-Hosts in NPM". Nicht in `configuration.yaml` suchen, das greift seit HA 2026.8 nicht mehr.

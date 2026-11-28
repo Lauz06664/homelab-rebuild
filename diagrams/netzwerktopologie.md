@@ -44,6 +44,11 @@ flowchart LR
     SRV -->|erlaubt| IOT
     IOT -.->|nur begrenzt, u.a. Port 53| SRV
     GUEST -.->|nur Internet, isoliert| INET2[Internet]
+    HA(["VM 110 · Home Assistant<br/>2 NICs"])
+    HA ===|enp6s18 · 192.168.30.12| SRV
+    HA ===|enp6s19 · 192.168.178.121| IOT
 ```
 
 Kernprinzip: IoT ist per Default gegen alle internen Netze geblockt, mit einer schmalen Ausnahme für begrenzten Zugriff auf das Server-VLAN (u. a. DNS). Management und Trusted haben vollen internen Zugriff. Guest ist über die vordefinierte Hotspot-Zone komplett isoliert.
+
+**Seit 28.11.2026:** Home Assistant hängt mit einer zweiten NIC direkt im IoT-VLAN (Xiaomi miio und Shelly Gen1 funktionieren nur im selben Subnetz). Diese Verbindung läuft nicht über die UniFi-Firewall — bewusste Entscheidung, siehe [`../docs/ioBroker-Migration.md`](../docs/ioBroker-Migration.md).
