@@ -501,5 +501,21 @@ proxmox-backup-manager cert info | grep -i fingerprint
 
 **Offen:**
 - Gruppen umschalten (erst wenn alles passt).
-- 2× Shelly Button1 und Shelly Waschmaschine in HA einbinden.
 - Huawei → HA, danach Heizstab, Go-e-Überschussladen, PV-Ansagen.
+
+---
+
+## 2026-11-29 (nachmittags) — Shelly-Buttons und Waschmaschine in HA
+
+**Phase:** 3 (ioBroker-Migration)
+
+**Gemacht:**
+- 2× Shelly Button1 und den Shelly Plus 1PM der Waschmaschine über die Shelly-Integration in HA eingebunden.
+- Template-Sensor „Waschmaschine läuft" auf die tatsächliche Leistungs-Entität des Plus 1PM umgestellt (der vorher angenommene Name gab es nicht). Config-Check und Neustart ohne Fehler.
+
+- Beide Buttons getestet: `shelly.click` kommt in HA an, die Batterie-Sensoren sind angelegt. Der ioBroker bekommt die Klicks weiterhin.
+
+**Probleme:**
+- Bei beiden Buttons war als CoIoT-Empfänger fest der ioBroker eingetragen. Gen1-Shellys können nur einen festen Empfänger haben, deshalb kam in HA nichts an, auch keine Entitäten. Nach Absprache auf Multicast umgestellt (`/settings?coiot_peer=mcast`, im kurzen Wachfenster nach einem Tastendruck). Ein leerer Wert wird von der Firmware ignoriert. Jetzt empfangen ioBroker und HA die Klicks parallel. Die übrigen Gen1-Shellys nutzten schon Multicast.
+- Das Relais der Waschmaschine war beim Einbinden aus. Nicht verändert, wird geklärt.
+- Ein Button hat nur noch 20 % Batterie.

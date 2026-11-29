@@ -36,7 +36,7 @@ HA OS 18.2, Core 2026.8.3. Bereits eingebunden: 12 Shelly Gen1, 18 Shelly Gen2/3
 | `shelly.0` (Gen1, CoAP) | 12× Shelly 1 (Licht) | Shelly (Core) | ✅ |
 | `shelly.0` | 2× Button, 1× Dimmer, 2× Shelly 2.5 „Ersatz" | — | 💤 offline (Buttons schlafen, Dimmer seit 05/2024, 2.5er seit 2025) |
 | `shelly.1` (Gen2/3, MQTT) | 14× 2PM Gen3 (Rollläden), Rolltor (Plus 2PM), 3× Mini Gen3, Plug S Gen3, Plus 1, 3× Plus 1PM, Pro 3 (Heizstab) | Shelly (Core) | ✅ — 7 neu per IP eingebunden, 14 Rollläden neu authentifiziert |
-| `shelly.1` | Plus 1PM Waschmaschine | Shelly (Core) | 💤 offline zum Zeitpunkt der Migration |
+| `shelly.1` | Plus 1PM Waschmaschine | Shelly (Core) | ✅ in HA seit 29.11. |
 | `meross.0` | Garagentor, Licht Esszimmer, Luftentfeuchter Bad, Wohnzimmer Lampe, Pumpen-Schalter | Meross LAN (Marketplace) | ✅ |
 | `meross.0` | Luftraum Lampe, NAS-Steckdose, Repeater-Steckdose | Meross LAN | 💤 offline |
 | `go-e.0` | go-e Wallbox | go-e APIv2 Connect (Marketplace), lokal | ✅ |
@@ -153,7 +153,7 @@ In HA unter **Einstellungen → System → Netzwerk → Netzwerkadapter** die Au
 
 ## Nächste Schritte
 
-1. Fehlende Geräte in HA: 2× Shelly Button1 (batteriebetrieben, schlafen — zum Einbinden kurz drücken), Shelly Waschmaschine (aktuell offline).
+1. ~~Fehlende Geräte in HA: 2× Shelly Button1, Shelly Waschmaschine~~ → am 29.11. eingebunden.
 2. Gruppen umschalten — erst wenn alles passt, dann zuerst *Licht*, danach den Rest gemeinsam (einige ioBroker-Skripte gehören zu zwei Gruppen).
 3. Huawei LUNA2000 nach HA, dann Heizstab, Go-e-Überschussladen und PV-Ansagen nachbauen.
 4. Bereiche (Räume) in HA anlegen und Geräte zuordnen.
