@@ -76,7 +76,7 @@ scripts/
 
 ## Status
 
-Grobarchitektur (Proxmox, Backup, Netzwerk-Dokumentation, Reliability-Fixes) steht. **Phase 3 (ioBroker → Home Assistant) läuft:** Seit 28.11.2026 sind alle Geräte in Home Assistant, die Automatisierungen laufen vorerst parallel weiter auf ioBroker. Offen: Automatisierungen, Dashboards und das Abschalten des ioBroker — siehe [`docs/ioBroker-Migration.md`](docs/ioBroker-Migration.md) und `docs/Offene-Punkte.md`.
+Grobarchitektur (Proxmox, Backup, Netzwerk-Dokumentation, Reliability-Fixes) steht. **Phase 3 (ioBroker → Home Assistant) läuft:** Seit 28.11.2026 sind alle Geräte in Home Assistant, seit 29.11.2026 sind auch Dashboard und Automatisierungen nachgebaut — Letztere noch hinter Gruppenschaltern, bis die ioBroker-Skripte gestoppt werden. Offen: Umschalten, Huawei und das Abschalten des ioBroker — siehe [`docs/ioBroker-Migration.md`](docs/ioBroker-Migration.md) und `docs/Offene-Punkte.md`.
 
 ## Über mich
 

@@ -103,9 +103,58 @@ In HA unter **Einstellungen → System → Netzwerk → Netzwerkadapter** die Au
 - **Tapo-Live-Bild:** RTSP braucht in der Tapo-App ein eigenes Kamerakonto pro Kamera.
 - **Offline-Geräte** (siehe Mapping) bei Wiederauftauchen in HA übernehmen oder endgültig ausmustern.
 
+---
+
+## Dashboard, Benutzer und Erweiterungen (28.11.2026)
+
+- **HA OS 18.2 → 18.4** (Core blieb 2026.11.3). Shelly- und andere Geräte-Firmware bewusst nicht angefasst. Das OS-Update blieb zuerst auf `version_pending` stehen und wurde erst mit `ha host reboot` aktiv.
+- **Marketplace mit GitHub verbunden** (sonst läuft man schnell ins GitHub-Rate-Limit). Darüber installiert: Mushroom 5.3, Power Flow Card Plus 0.6, kiosk-mode 16.
+- **Blocks for HA** (Blockly-Editor als Add-on, experimentell) installiert, Auto-Update aus. Wird für die Migration bewusst *nicht* genutzt — siehe unten.
+- **Dashboard „Zuhause"**: nach Stockwerk/Bereich gegliedert (Übersicht, Erdgeschoss, Obergeschoss, Draußen, Energie & Technik), in jedem Raum gemischt Licht, Rollläden, Kameras und Geräte — ausdrücklich keine reinen Licht- oder Kameraseiten. Optimiert für Handy und Tablet (Hand + Wand), Laptop zweitrangig.
+- **Huawei als Platzhalter:** Weil der Wechselrichter am ioBroker bleibt, nutzt das Dashboard eigene Template-Sensoren (`sensor.pv_leistung`, `sensor.batterie_ladestand`, …) mit Demowerten — dieselbe Idee wie ein ioBroker-Alias. Kommt Huawei Solar nach HA, werden nur die Templates umgehängt, das Dashboard bleibt unverändert.
+- **Benutzer:** 1 Admin + 2 Standardbenutzer. Das Dashboard ist systemweiter Standard. Dafür musste es vom YAML- in den UI-Modus (YAML-Dashboards lassen sich nicht als Standard setzen). kiosk-mode blendet für Nicht-Admins Seitenleiste und Menü aus.
+- **Vorbehalt:** kiosk-mode *versteckt* nur. Wer eine URL direkt eintippt (z. B. `/history`), kommt trotzdem hin — die Einstellungen bleiben für Nicht-Admins aber gesperrt.
+
+---
+
+## Automatisierungen (29.11.2026)
+
+**Ausgangslage:** 59 Blockly-Skripte im ioBroker (58 aktiv) plus ein Node-RED-Flow (nur Huawei-Modbus, keine Logik). Alle Skripte und Datenpunkte wurden rein lesend ausgewertet (Auslöser, Aktionen, verwendete Adapter, aktuelle Einstellwerte).
+
+**Einteilung:**
+
+| Gruppe | Anzahl | Umgang |
+|---|---|---|
+| Nachgebaut in HA | ~25 Skripte → 27 Automationen | siehe unten |
+| Entfällt, HA kann es schon / war nur Anzeige für VIS | ~14 | z. B. Shelly-Online-Check (HA zeigt „nicht verfügbar"), Uhrzeit, Zähler für Heizung/Warmwasser (→ Energie-Dashboard), Strom-/Spritpreis-Texte, Radio-Fernbedienung, Schieberegler |
+| Hängt am Huawei | ~6 | Heizstab, Go-e-Überschussladen, PV-Ansagen, Einstrahlungssensor — kommt mit dem Huawei-Umzug |
+| Nicht möglich / Gerät fehlt | 3 | Alexa-Erinnerungen (in HA nicht auslesbar), Bluetooth-Taster und NAS-Steckdose (Geräte gibt es nicht mehr) |
+
+**Aufbau in HA:**
+
+- Automationen in `automations.yaml` (IDs `mig_*`) — damit bleiben sie im UI-Editor bearbeitbar.
+- Helfer (Schalter, Positionen, Verzögerungen), Rollladen-Skripte und Template-Sensoren in einem Paket `packages/iobroker_migration.yaml`. Die ioBroker-Einstellwerte (welche Rollläden schließen, Zielpositionen, Wochenplan Saugroboter, Verzögerungen) übernimmt eine Einmal-Automation beim ersten Start.
+- **Kein Blocks for HA:** ioBroker-Blockly lässt sich nicht importieren, übersetzen muss man ohnehin. Normale HA-Automationen sind im UI sichtbar, stabil und nicht experimentell.
+
+**Architekturentscheidung: Gruppenschalter gegen Doppelsteuerung.** Solange ioBroker und HA parallel laufen, dürfen nie beide dasselbe Gerät steuern (z. B. würde „Alexa, Garagentor" das Tor öffnen *und* gleich wieder schließen). Jede Automation hat deshalb als Bedingung einen von fünf Schaltern — *HA steuert: Licht / Rollläden / Haustechnik / Roboter / Sprachbefehle* —, alle starten **aus**. Umschalten pro Gruppe: erst die ioBroker-Skripte stoppen, dann den Schalter in HA einschalten. Rückweg genauso einfach. Verworfen: `initial_state: false` (setzt sich bei jedem Neustart zurück) und Automationen einzeln deaktivieren (zu viele Handgriffe, fehleranfällig).
+
+**Was sich gegenüber ioBroker ändert:**
+
+- **Alexa-Sprachbefehle** laufen über die Core-Integration *Amazon Devices*: Jeder Echo hat ein Ereignis mit dem erkannten Sprachtext (`voice_command`) — der direkte Ersatz für `alexa2 … History.summary`. Antworten gehen an den Echo, der den Befehl gehört hat.
+- **Kalender:** ioBroker schnitt die Termine jede Minute als Text aus dem iCal-Adapter heraus (Uhrzeit per String-Position). HA nutzt die Google-Calendar-Integration und reagiert direkt auf den Terminbeginn („Rollläden", „Rollladen LZ", „Aufstehen", „Licht abschalten"). Nebenbefund: „Aufstehen" und „Licht abschalten" liefen im ioBroker schon länger nicht mehr, weil ihr Quelltext-Skript deaktiviert war — in HA funktionieren sie wieder.
+- **Wetterfaktor:** Der ioBroker-Wert „Wetterberechnung" ((Bewölkung + Luftfeuchte) / 2) ist ein Template-Sensor auf Basis von met.no.
+- **Hitzeschutz Westseite:** ioBroker nutzte den UV-Index von Weather Underground, met.no liefert keinen. Ersatz: ≥ 25 °C und ≤ 40 % Bewölkung (Mai–August).
+- **Rollläden unten abends:** gleiche Absicht (45 min nach Sonnenuntergang, nicht vor 17:30, nicht nach 20:00), aber ohne den ioBroker-Nebeneffekt, dass nach 20 Uhr alle „schließen"-Schalter dauerhaft ausgehen.
+- **Laufzeitüberwachung Rollläden:** statt 14 Kopien derselben Funktion eine Automation über alle Rollläden (Laufzeit aus `last_changed` von `opening/closing` bis zum Endzustand).
+- **Benachrichtigungen:** Telegram → Push über die HA-App an zwei Handys.
+- **Fehler beim Nachbau gefunden und behoben:** Die Prüfung „ist es morgens noch dunkel?" verglich zuerst mit `next_rising` — das ist nach Sonnenaufgang schon der *morgige* Sonnenaufgang, das Licht wäre also auch am hellen Vormittag angegangen. Jetzt wird auf den heutigen Sonnenaufgang zurückgerechnet.
+
+---
+
 ## Nächste Schritte
 
-1. Bereiche (Räume) in HA anlegen und Geräte zuordnen.
-2. Automatisierungen Skript für Skript nach HA übertragen, danach den jeweiligen ioBroker-Teil abschalten.
-3. Dashboards (vis/iQontrol → HA-Dashboards).
-4. ioBroker-Pi abschalten.
+1. Fehlende Geräte in HA: 2× Shelly Button1 (batteriebetrieben, schlafen — zum Einbinden kurz drücken), Shelly Waschmaschine (aktuell offline).
+2. Gruppen umschalten — erst wenn alles passt, dann zuerst *Licht*, danach den Rest gemeinsam (einige ioBroker-Skripte gehören zu zwei Gruppen).
+3. Huawei LUNA2000 nach HA, dann Heizstab, Go-e-Überschussladen und PV-Ansagen nachbauen.
+4. Bereiche (Räume) in HA anlegen und Geräte zuordnen.
+5. ioBroker-Pi abschalten.

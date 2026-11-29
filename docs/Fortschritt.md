@@ -458,3 +458,48 @@ proxmox-backup-manager cert info | grep -i fingerprint
 **Offen:**
 - Huawei LUNA2000 bleibt am ioBroker (Modbus nur eine Verbindung).
 - Automatisierungen, Dashboards, Abschalten des ioBroker-Pis — siehe `Offene-Punkte.md`.
+
+---
+
+## 2026-11-28 (abends) — Dashboard, Benutzer, HA-OS-Update
+
+**Phase:** 3 (ioBroker-Migration, Teil 2: Oberfläche)
+
+**Gemacht:**
+- Marketplace mit GitHub verbunden, darüber Mushroom, Power Flow Card Plus und kiosk-mode installiert. Blocks for HA (Blockly-Add-on) installiert, Auto-Update aus.
+- HA OS 18.2 → 18.4. Geräte-Firmware (Shelly & Co.) bewusst nicht aktualisiert.
+- Dashboard „Zuhause" gebaut: Gliederung nach Stockwerk und Bereich, pro Raum gemischt Licht/Rollläden/Kameras/Geräte. Huawei über Platzhalter-Sensoren mit Demowerten (wie ein ioBroker-Alias).
+- Benutzer angelegt (1 Admin, 2 Standard), Dashboard als systemweiten Standard gesetzt, kiosk-mode blendet für Nicht-Admins Seitenleiste und Menü aus. Am Handy mit einem Standardbenutzer getestet.
+
+**Probleme:**
+- Das OS-Update blieb auf `version_pending` stehen, erst `ha host reboot` hat es aktiviert.
+- Ein YAML-Dashboard lässt sich nicht als Standard-Dashboard setzen → in den UI-Modus umgezogen (Core gestoppt, `.storage`-Dateien getauscht, `lovelace:`-Block aus `configuration.yaml` entfernt).
+- Ohne GitHub-Verbindung lief der Marketplace ins Rate-Limit.
+
+**Offen:** kiosk-mode versteckt nur, per URL kommt man trotzdem auf andere Seiten (Einstellungen bleiben für Nicht-Admins gesperrt).
+
+---
+
+## 2026-11-29 — ioBroker → HA: Automatisierungen nachgebaut (noch nicht scharf)
+
+**Phase:** 3 (ioBroker-Migration, Teil 3: Automatisierungen)
+
+**Gemacht:**
+- Alle 59 Blockly-Skripte und die verwendeten Datenpunkte am ioBroker rein lesend ausgewertet und eingeteilt: nachbauen / entfällt (HA kann es schon oder reine VIS-Anzeige) / hängt am Huawei / nicht möglich.
+- 27 HA-Automationen plus Helfer, Rollladen-Skripte und Template-Sensoren (Paket `iobroker_migration.yaml`) angelegt. Startwerte aus den ioBroker-Datenpunkten per Einmal-Automation übernommen.
+- Fünf Gruppenschalter „HA steuert …" als Bedingung in jeder Automation — alle aus, damit nie ioBroker und HA gleichzeitig dasselbe Gerät steuern.
+- Alexa-Sprachbefehle auf die Ereignisse der Core-Integration Amazon Devices umgestellt (erkannter Sprachtext statt `alexa2`-History).
+- Google Calendar eingebunden (eigenes Google-Cloud-Projekt, App veröffentlicht), Kalender-Automationen auf Terminbeginn statt Text-Parsing.
+- Telegram-Benachrichtigungen durch Push über die HA-App ersetzt.
+
+**Probleme:**
+- Automationen mit Kalender-Trigger lassen sich nicht einrichten, solange der Kalender fehlt — und reißen dabei die übrigen Trigger derselben Automation mit. Deshalb „Aufstehen" in Kalender-Teil und Wecker/Sonnenaufgang-Teil getrennt.
+- Eigener Denkfehler: „noch dunkel?" mit `next_rising` geprüft — nach Sonnenaufgang ist das schon der morgige Wert. Vor dem Scharfschalten gefunden und korrigiert.
+- YAML-Merge-Keys (`<<: *anker`) erzeugten in HA Warnungen „duplicate key" → ausgeschrieben.
+- Der Google-Kalender heißt in HA anders als erwartet (Tippfehler im Kalendernamen) → Entität in den Automationen angepasst statt umbenannt.
+- Nebenbefund: Zwei ioBroker-Skripte („Aufstehen", „Licht abschalten") liefen schon länger nicht mehr, weil ihr Quellskript deaktiviert war.
+
+**Offen:**
+- Gruppen umschalten (erst wenn alles passt).
+- 2× Shelly Button1 und Shelly Waschmaschine in HA einbinden.
+- Huawei → HA, danach Heizstab, Go-e-Überschussladen, PV-Ansagen.
