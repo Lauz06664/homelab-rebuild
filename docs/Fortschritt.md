@@ -519,3 +519,23 @@ proxmox-backup-manager cert info | grep -i fingerprint
 - Bei beiden Buttons war als CoIoT-Empfänger fest der ioBroker eingetragen. Gen1-Shellys können nur einen festen Empfänger haben, deshalb kam in HA nichts an, auch keine Entitäten. Nach Absprache auf Multicast umgestellt (`/settings?coiot_peer=mcast`, im kurzen Wachfenster nach einem Tastendruck). Ein leerer Wert wird von der Firmware ignoriert. Jetzt empfangen ioBroker und HA die Klicks parallel. Die übrigen Gen1-Shellys nutzten schon Multicast.
 - Das Relais der Waschmaschine war beim Einbinden aus. Nicht verändert, wird geklärt.
 - Ein Button hat nur noch 20 % Batterie.
+
+---
+
+## 2026-11-30 — Fronius und Licht nach Einstrahlung
+
+**Phase:** 3 (ioBroker-Migration)
+
+**Gemacht:**
+- Alle 58 aktiven ioBroker-Skripte noch einmal gegen HA abgeglichen. Einzige echte Lücke außerhalb des Huawei: das Einschalten der Stehlampen bei trübem Tag über den Einstrahlungssensor.
+- Fronius-Wechselrichter samt Sensor Card per REST in HA eingebunden (Paket `fronius.yaml`).
+- Automation `mig_licht_einstrahlung` gebaut, wie alles andere hinter dem Schalter „HA steuert Licht" (aus).
+
+**Probleme:**
+- Eigene Fehleinordnung: Der Einstrahlungssensor hängt am Fronius, nicht am Huawei. Beim Abgleich gefunden.
+- Die Sensor Card liefert Latin-1 statt UTF-8 → REST-Abruf brach mit `UnicodeDecodeError` ab, behoben mit `encoding: ISO-8859-1`.
+- Die Handy-Anwesenheit im ioBroker ist seit Tagen eingefroren. In HA übernimmt das die HA-App, die aber noch keinen Standort liefert.
+- Der Fronius meldet seit 25.11. keinen Ertrag und den Fehlercode 738.
+
+**Offen:**
+- Fronius-Störung prüfen, Standortfreigabe in der HA-App.

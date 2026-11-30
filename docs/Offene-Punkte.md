@@ -72,6 +72,8 @@ Details, Geräte-Mapping und Entscheidungen: [`ioBroker-Migration.md`](ioBroker-
 - [x] **Google-Kalender (IoT-Kalender) in HA** — erledigt 29.11.2026, eigenes Google-Cloud-Projekt, App veröffentlicht (sonst läuft die Anmeldung alle 7 Tage ab).
 - [x] **Dashboard „Zuhause"** als Standard für alle, Benutzer angelegt (1 Admin, 2 Standard), kiosk-mode für Nicht-Admins — 28.11.2026.
 - [ ] **Huawei LUNA2000 (PV/Batterie).** Bleibt vorerst am ioBroker (Node-RED, Modbus TCP). Der Dongle erlaubt praktisch nur eine Modbus-Verbindung — erst mit den PV-Automatisierungen umziehen oder einen Modbus-Proxy davorsetzen.
+- [ ] **Fronius meldet seit 25.11.2026 keinen Ertrag** (Statuscode 4, Fehlercode 738, „StateToReset"). Schnee auf den Modulen oder echte Störung? Am Wechselrichter nachsehen.
+- [ ] **Standort in der HA-App am Handy freigeben**, sonst kennt HA die Anwesenheit nicht (betrifft das Licht nach Einstrahlung).
 - [ ] **Bereiche/Räume in HA anlegen** und alle Geräte zuordnen (aktuell fast alles ohne Bereich).
 - [ ] **ioBroker-Pi abschalten**, sobald nichts mehr davon abhängt. Läuft auf Raspbian 11 ohne Sicherheitsupdates und ist ausgelastet — nicht mehr aufrüsten.
 - [ ] **Defekte Skript-Teile im ioBroker** (bestand schon vorher, unabhängig von HA): zwei Skripte referenzieren `alexa2.0` (existiert nicht), eines `hue.0` (Adapter deaktiviert). Beim Umzug nach HA gleich richtig machen statt reparieren.

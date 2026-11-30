@@ -127,7 +127,7 @@ In HA unter **Einstellungen → System → Netzwerk → Netzwerkadapter** die Au
 |---|---|---|
 | Nachgebaut in HA | ~25 Skripte → 27 Automationen | siehe unten |
 | Entfällt, HA kann es schon / war nur Anzeige für VIS | ~14 | z. B. Shelly-Online-Check (HA zeigt „nicht verfügbar"), Uhrzeit, Zähler für Heizung/Warmwasser (→ Energie-Dashboard), Strom-/Spritpreis-Texte, Radio-Fernbedienung, Schieberegler |
-| Hängt am Huawei | ~6 | Heizstab, Go-e-Überschussladen, PV-Ansagen, Einstrahlungssensor — kommt mit dem Huawei-Umzug |
+| Hängt am Huawei | ~5 | Heizstab, Go-e-Überschussladen, PV-Ansagen, tägliche PV-Ertragsmail — kommt mit dem Huawei-Umzug |
 | Nicht möglich / Gerät fehlt | 3 | Alexa-Erinnerungen (in HA nicht auslesbar), Bluetooth-Taster und NAS-Steckdose (Geräte gibt es nicht mehr) |
 
 **Aufbau in HA:**
@@ -150,6 +150,16 @@ In HA unter **Einstellungen → System → Netzwerk → Netzwerkadapter** die Au
 - **Fehler beim Nachbau gefunden und behoben:** Die Prüfung „ist es morgens noch dunkel?" verglich zuerst mit `next_rising` — das ist nach Sonnenaufgang schon der *morgige* Sonnenaufgang, das Licht wäre also auch am hellen Vormittag angegangen. Jetzt wird auf den heutigen Sonnenaufgang zurückgerechnet.
 
 ---
+
+### Nachtrag 30.11.2026: Fronius und Licht nach Einstrahlung
+
+Beim Abgleich aller 58 aktiven Skripte fiel auf, dass der Einstrahlungssensor nicht am Huawei hängt, sondern an der **Sensor Card des Fronius-Wechselrichters**. Der Teil „Stehlampen an, wenn es tagsüber trüb wird" war damit falsch als Huawei-abhängig eingeordnet.
+
+- **Fronius in HA** als Paket `packages/fronius.yaml` über die Solar API v1 (REST, jede Minute): PV-Leistung, Ertrag heute/Jahr/gesamt (für das Energie-Dashboard geeignet), Einstrahlung und die beiden Temperaturfühler der Sensor Card. Die Core-Integration „Fronius" kann keine Sensor Card, deshalb REST.
+- **Stolperstein:** Die Sensor Card schickt das °-Zeichen in Latin-1, HA erwartet UTF-8 → `encoding: ISO-8859-1` am REST-Abruf.
+- **Automation `mig_licht_einstrahlung`** (Gruppe Licht): ab 2 h nach Sonnenaufgang bis Sonnenuntergang, Einstrahlung sinkt auf ≤ 6 W/m², Wohnzimmer- oder Luftraum-Stehlampe aus, jemand daheim → freigegebene Stehlampen an, Push-Meldung.
+- **Anwesenheit:** ioBroker pingte Handys an, die Werte sind seit Tagen eingefroren (Ping-Adapter liefert nichts mehr). In HA zählt das Handy mit der HA-App. Solange die App keinen Standort liefert, wird Anwesenheit angenommen, damit die Automation nicht ins Leere läuft.
+- **Nicht übernommen:** das ioBroker-Gegenstück „ab 15 W/m² wieder aus". Es prüfte nur nachts (nach Sonnenuntergang oder vor Sonnenaufgang), wo die Einstrahlung nie so hoch ist — hatte also nie eine Wirkung.
 
 ## Nächste Schritte
 
