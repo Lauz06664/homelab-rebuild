@@ -539,3 +539,26 @@ proxmox-backup-manager cert info | grep -i fingerprint
 
 **Offen:**
 - Fronius-Störung prüfen, Standortfreigabe in der HA-App.
+
+---
+
+## 2026-12-01 — Infrastruktur in HA, Dashboards neu gestaltet
+
+**Phase:** 3 (Home Assistant)
+
+**Gemacht:**
+- AdGuard Home, UniFi Network und Proxmox VE in HA eingebunden, jeweils mit eigenem, eingeschränktem Zugang (UniFi: lokaler Benutzer, Proxmox: `pve`-Benutzer mit API-Token). Zugangsdaten hat der Besitzer selbst eingegeben.
+- Zwei Dashboards statt einem:
+  - **Zuhause** (alle Benutzer): Übersicht, Erdgeschoss, Obergeschoss, Draußen, Energie.
+  - **Technik** (nur Admins, von HA gesperrt statt nur ausgeblendet): Homelab (Server, Netzwerk, Backups, DNS, Updates), Automationen (die fünf „HA steuert …"-Schalter und alle Automations-Einstellungen), Geräte (Batterien, Fronius, Wäsche) und die Unterseite Rollladen-Einstellungen.
+- Optik: eigenes Theme „Aitzets" (dunkel, abgerundete Karten, Verläufe), per Start-Automation als Standard gesetzt. Neue Karten aus dem Marketplace: ApexCharts (Verläufe, Tagesbalken, Ringdiagramme), Mini Graph (Kurven in Kacheln), card-mod (Farbverläufe einzelner Karten, als `frontend: extra_module_url` geladen).
+- Stockwerke mit Kopfzeile (Lichter an, offene Rollläden) und Knöpfen „Alle hoch / Alle runter / Licht aus"; Räume so angeordnet, dass keine Lücken mehr entstehen.
+
+**Probleme:**
+- Das Dashboard liegt im UI-Modus (`.storage`). Änderungen per Datei nur bei gestopptem Core; ein Neustart-Befehl hing beim ersten Versuch, weil die Verbindung zum Laptop abbrach (HA selbst lief weiter).
+- card-mod griff als normale Ressource nicht auf alle Mushroom-Karten → als Frontend-Modul geladen.
+- Sektionen über drei Spalten haben ein 36er-Raster, nicht 12 – sonst werden Kopfzeilen zu schmal.
+
+**Offen:**
+- Anwesenheit über UniFi (Handys in UniFi benennen), dann in die Einstrahlungs-Automation einbauen.
+- Mähroboter meldet „Fehler".

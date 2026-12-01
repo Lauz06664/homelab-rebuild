@@ -195,7 +195,7 @@ Proxmox-Weboberfläche kommt unter keinen Umständen nach außen.
 |---|---|---|
 | Synology Drive | alle | Dateien, wie Google Drive |
 | Synology Photos | alle | Fotos, Handy-Autoupload |
-| Home Assistant | alle | Smart Home, Dashboard |
+| Home Assistant | alle | Smart Home, Dashboard „Zuhause" (Admins zusätzlich „Technik") |
 | WireGuard | alle | einmal eingerichtet, läuft im Hintergrund |
 | UniFi, Proxmox, NPM, PBS | nur ich | Administration |
 
