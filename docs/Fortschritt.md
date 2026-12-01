@@ -562,3 +562,20 @@ proxmox-backup-manager cert info | grep -i fingerprint
 **Offen:**
 - Anwesenheit über UniFi (Handys in UniFi benennen), dann in die Einstrahlungs-Automation einbauen.
 - Mähroboter meldet „Fehler".
+
+---
+
+## 2026-12-01 (abends) — Gruppe Licht an HA übergeben
+
+**Phase:** 3 (ioBroker-Migration, Umschaltung)
+
+**Gemacht:**
+- Test vorab: HA empfängt die Alexa-Sprachereignisse (erkannter Text pro Echo).
+- Im ioBroker 13 Skripte gestoppt (nicht gelöscht): `Licht.Aufstehen`, `Klo_oben`, `Klo_unten`, `Licht_Außenbeleuchtung`, `Licht_Garage`, `Licht_Kugeln`, `Licht_Lounge`, `Licht_Sonnenuntergang`, `Licht_Speisekammer`, `Licht_Wohnzimmer_Deckenlampe`, `Licht_abschalten`, `Sonnenuntergang` und `Shelly_Button`. Per CLI `iobroker object set … common.enabled=false`, im Log des JavaScript-Adapters bestätigt. Ausnahme von der Regel „am ioBroker nichts ändern" – auf ausdrücklichen Wunsch, nur für diese Skripte.
+- In HA „HA steuert: Licht" eingeschaltet; alle 13 Licht-Automationen aktiv, Log sauber.
+
+**Zurück, falls nötig:** Schalter in HA aus, die 13 Skripte im ioBroker wieder starten.
+
+**Offen:**
+- Ein paar Tage beobachten (Abendlicht, Kugeln, 22:57 Licht aus, Aufstehlicht, Buttons), danach die übrigen Gruppen.
+- Nebenbei geklärt: Fronius ohne Ertrag = Schnee; Mähroboter „Fehler" = im Winterquartier; der USW Flex Mini ist im Einsatz (Büro), nicht in der Schublade.

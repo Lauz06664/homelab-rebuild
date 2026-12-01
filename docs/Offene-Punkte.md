@@ -66,13 +66,14 @@ Details, Geräte-Mapping und Entscheidungen: [`ioBroker-Migration.md`](ioBroker-
 
 - [x] **Geräte nach HA übernehmen.** Erledigt am 28.11.2026 — alle erreichbaren Geräte laufen parallel in HA, ioBroker unverändert. Funkstandard-Frage hat sich erledigt: kein Zigbee im Einsatz, alles WLAN/LAN/Cloud.
 - [x] **Automatisierungen in HA nachbauen.** Erledigt am 29.11.2026 — 27 Automationen, alle hinter fünf Gruppenschaltern „HA steuert …" (alle aus). Details: [`ioBroker-Migration.md`](ioBroker-Migration.md#automatisierungen-29112026).
-- [ ] **Gruppen umschalten** (ioBroker-Skripte stoppen → Schalter in HA an). Erst wenn alles andere passt; zuerst *Licht*, danach Rollläden, Haustechnik, Roboter und Sprachbefehle gemeinsam. Bis dahin dürfen `shelly.0/.1`, `meross.0`, `go-e.0`, `alexa2.1`, Wetter, `ping`, `ical`, `alias.0` und `0_userdata.0` im ioBroker nicht abgeschaltet werden.
+- [x] **Gruppe Licht umgeschaltet** (01.12.2026, 19:48): 13 ioBroker-Skripte gestoppt (`Licht.*` außer `Anwesenheit`, plus `Shelly_Button`), „HA steuert: Licht" an. `Garagentor` (Warnblinken vor dem Schließen) bleibt bis zur Haustechnik im ioBroker.
+- [ ] **Restliche Gruppen umschalten** – erst wenn Licht ein paar Tage sauber läuft.
 - [x] **2× Shelly Button1 in HA eingebunden** (29.11.). CoIoT-Empfänger dafür von fest ioBroker auf Multicast umgestellt, damit ioBroker und HA die Klicks parallel bekommen. Getestet. `Shelly_Button` im ioBroker bleibt bis zur Umschaltung der Licht-Gruppe aktiv.
 - [x] **Shelly Waschmaschine in HA eingebunden** (29.11.), Sensor „Waschmaschine läuft" hängt an der Leistung des Plus 1PM.
 - [x] **Google-Kalender (IoT-Kalender) in HA** — erledigt 29.11.2026, eigenes Google-Cloud-Projekt, App veröffentlicht (sonst läuft die Anmeldung alle 7 Tage ab).
 - [x] **Dashboard „Zuhause"** als Standard für alle, Benutzer angelegt (1 Admin, 2 Standard), kiosk-mode für Nicht-Admins — 28.11.2026.
 - [ ] **Huawei LUNA2000 (PV/Batterie).** Bleibt vorerst am ioBroker (Node-RED, Modbus TCP). Der Dongle erlaubt praktisch nur eine Modbus-Verbindung — erst mit den PV-Automatisierungen umziehen oder einen Modbus-Proxy davorsetzen.
-- [ ] **Fronius meldet seit 25.11.2026 keinen Ertrag** (Statuscode 4, Fehlercode 738, „StateToReset"). Schnee auf den Modulen oder echte Störung? Am Wechselrichter nachsehen.
+- [x] ~~**Fronius meldet seit 25.11.2026 keinen Ertrag**~~ (Fehlercode 738) → Schnee auf den Modulen, kein Defekt.
 - [ ] **Standort in der HA-App am Handy freigeben**, sonst kennt HA die Anwesenheit nicht (betrifft das Licht nach Einstrahlung).
 - [ ] **Bereiche/Räume in HA anlegen** und alle Geräte zuordnen (aktuell fast alles ohne Bereich).
 - [ ] **ioBroker-Pi abschalten**, sobald nichts mehr davon abhängt. Läuft auf Raspbian 11 ohne Sicherheitsupdates und ist ausgelastet — nicht mehr aufrüsten.
