@@ -579,3 +579,23 @@ proxmox-backup-manager cert info | grep -i fingerprint
 **Offen:**
 - Ein paar Tage beobachten (Abendlicht, Kugeln, 22:57 Licht aus, Aufstehlicht, Buttons), danach die übrigen Gruppen.
 - Nebenbei geklärt: Fronius ohne Ertrag = Schnee; Mähroboter „Fehler" = im Winterquartier; der USW Flex Mini ist im Einsatz (Büro), nicht in der Schublade.
+
+---
+
+## 2026-12-05 — Restliche Gruppen an HA übergeben
+
+**Phase:** 3 (ioBroker-Migration, Umschaltung)
+
+**Vorab geprüft:** Gruppe Licht lief vier Tage sauber (laut Ereignisprotokoll u. a. 6× Aufstehlicht, 6× Abendlicht, 4× „Licht abschalten", 4× Shelly-Buttons).
+
+**Gemacht:**
+- Im ioBroker 15 Skripte gestoppt (nicht gelöscht), wieder auf ausdrücklichen Wunsch: `RL.RL-oben`, `RL.RL-unten`, `RL.RL-Kinderzimmer_1`, `RL.RL_Zugabe`, `RL.RL-Westseite`, `RL.RL-Check`, `RL.Rolltor_Hütte`, `Pumpe`, `Luftentfeuchter`, `Garagentor`, `Staubsaugroboter`, `Mähroboter_Automower_430x`, `Waschmaschine`, `Wäschetrockner`, `Alexa_Garage`. Im Log bestätigt.
+- In HA „HA steuert" für Rollläden, Haustechnik, Roboter und Sprachbefehle eingeschaltet – damit steuert HA alle fünf Gruppen. Alle Automationen aktiv, Log sauber.
+
+**Bewusst weiter im ioBroker:** Huawei/PV, Heizstab, Go-e, PV-Ansagen (inkl. `Alexa_Sprachausgabe`), PV-Ertragsmail, `RL-Schieberegler` (nur VIS) und reine Zähler/Anzeigen – bis zum Huawei-Umzug bzw. bis der Pi abgeschaltet wird.
+
+**Unterschied zu vorher:** Vor dem nächtlichen Schließen des Garagentors blinkt kein Licht mehr (optional nachrüstbar). Der Mähroboter ist eingewintert; die HA-Automation greift nur bei aktivem Zeitplan bzw. April–September.
+
+**Zurück, falls nötig:** Gruppe in HA (Technik → Automationen) auf ioBroker stellen und die zugehörigen Skripte wieder starten.
+
+**Als Nächstes:** Huawei → HA, danach ioBroker-Pi abschalten.

@@ -67,7 +67,8 @@ Details, Geräte-Mapping und Entscheidungen: [`ioBroker-Migration.md`](ioBroker-
 - [x] **Geräte nach HA übernehmen.** Erledigt am 28.11.2026 — alle erreichbaren Geräte laufen parallel in HA, ioBroker unverändert. Funkstandard-Frage hat sich erledigt: kein Zigbee im Einsatz, alles WLAN/LAN/Cloud.
 - [x] **Automatisierungen in HA nachbauen.** Erledigt am 29.11.2026 — 27 Automationen, alle hinter fünf Gruppenschaltern „HA steuert …" (alle aus). Details: [`ioBroker-Migration.md`](ioBroker-Migration.md#automatisierungen-29112026).
 - [x] **Gruppe Licht umgeschaltet** (01.12.2026, 19:48): 13 ioBroker-Skripte gestoppt (`Licht.*` außer `Anwesenheit`, plus `Shelly_Button`), „HA steuert: Licht" an. `Garagentor` (Warnblinken vor dem Schließen) bleibt bis zur Haustechnik im ioBroker.
-- [ ] **Restliche Gruppen umschalten** – erst wenn Licht ein paar Tage sauber läuft.
+- [x] **Restliche Gruppen umgeschaltet** (05.12.2026, 10:48): Rollläden, Haustechnik, Roboter, Sprachbefehle. 15 weitere ioBroker-Skripte gestoppt. Im ioBroker laufen nur noch Huawei/PV/Heizstab/Go-e, `Alexa_Sprachausgabe` (für PV-Ansagen), `RL-Schieberegler` (nur VIS) und reine Zähler/Anzeigen.
+- [ ] **Optional:** Warnblinken des Garagenlichts vor dem nächtlichen Schließen (gab es im ioBroker, in HA nicht nachgebaut).
 - [x] **2× Shelly Button1 in HA eingebunden** (29.11.). CoIoT-Empfänger dafür von fest ioBroker auf Multicast umgestellt, damit ioBroker und HA die Klicks parallel bekommen. Getestet. `Shelly_Button` im ioBroker bleibt bis zur Umschaltung der Licht-Gruppe aktiv.
 - [x] **Shelly Waschmaschine in HA eingebunden** (29.11.), Sensor „Waschmaschine läuft" hängt an der Leistung des Plus 1PM.
 - [x] **Google-Kalender (IoT-Kalender) in HA** — erledigt 29.11.2026, eigenes Google-Cloud-Projekt, App veröffentlicht (sonst läuft die Anmeldung alle 7 Tage ab).
