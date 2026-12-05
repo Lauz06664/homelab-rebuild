@@ -161,6 +161,43 @@ Beim Abgleich aller 58 aktiven Skripte fiel auf, dass der Einstrahlungssensor ni
 - **Anwesenheit:** ioBroker pingte Handys an, die Werte sind seit Tagen eingefroren (Ping-Adapter liefert nichts mehr). In HA zählt das Handy mit der HA-App. Solange die App keinen Standort liefert, wird Anwesenheit angenommen, damit die Automation nicht ins Leere läuft.
 - **Nicht übernommen:** das ioBroker-Gegenstück „ab 15 W/m² wieder aus". Es prüfte nur nachts (nach Sonnenuntergang oder vor Sonnenaufgang), wo die Einstrahlung nie so hoch ist — hatte also nie eine Wirkung.
 
+## Plan: Huawei LUNA2000 → HA (Bestandsaufnahme 05.12.2026)
+
+Rein lesend erhoben, der Dongle selbst wurde nicht abgefragt (nur eine Modbus-Verbindung möglich).
+
+### Ist-Zustand im ioBroker
+
+- **Node-RED** (2 Flows) spricht per Modbus TCP mit dem Huawei-SDongle (Port 502, Unit 1). Rund 38 Register werden alle 5 s bzw. 60 s gelesen und als `0_userdata.0.Huawei.*` abgelegt (Wechselrichter, Zähler am Netzanschluss, Batterie).
+- Node-RED kann auch in die Batterie **schreiben** (Entladegrenze, max. Lade-/Entladeleistung, Betriebsmodus). Diese Datenpunkte wurden **nie benutzt** → wird nicht übernommen.
+- Abhängige Skripte:
+
+| Skript | Was es tut |
+|---|---|
+| `Huawei_Wechselrichter` | Hausverbrauch = Huawei + Fronius + kleine PV „Lounge PM" − Netz − Batterie; „bereinigte" Batterieleistung |
+| `Huawei_Batteriespeicher` | kWh im Akku; „Akku-Hochrechnung" = ab welchem Ladestand der Heizstab darf (Okt–März: 100 %, Sommer abhängig von Wetter und Resttageszeit) |
+| `Heizstab` | 3 Stufen (1,5 / 3 / 4,5 kW) nach 10-min-Mittel des Überschusses + Akku-Ladeleistung. Nur wenn freigegeben, Wallbox lädt nicht, Akku ≥ Hochrechnung (oder Akku lädt mit ≥ 7 kW) und Speicherfühler ≤ 50 °C / ≤ 45 °C. Bei > 500 W Netzbezug sofort eine Stufe zurück. |
+| `Go-e` | Ladestrom 6–16 A nach Überschuss (Tabelle, alle 10 min), wenn „Ladestrom berechnen" an. Der Sprachbefehl „Wallbox" funktionierte wegen eines Vergleichsfehlers nie. |
+| `PV_Sprachausgabe` | Alexa: „Verbrauch/Photovoltaik" und „Akku" |
+| `PV-Energieverbrauch` | Tageswerte sichern, am Monatsersten Mail mit Gesamtertrag |
+
+### Ziel in HA
+
+**Etappe 1 – Daten (ein Umschalt-Termin)**
+1. Integration **Huawei Solar** (Marketplace, `wlcrs/huawei_solar`) vorbereiten.
+2. Umschalten in einem Rutsch: Node-RED-Huawei-Flow im ioBroker stoppen **und** gleichzeitig `Heizstab`, `Go-e`, `PV_Sprachausgabe`, `Huawei_*`, `PV-Energieverbrauch` stoppen (die hätten sonst keine Daten mehr). Heizstab-Ausgänge vorher aus. Dann Integration in HA einrichten.
+3. Die Demo-Sensoren im Dashboard auf die echten Huawei-Werte umstellen; Hausverbrauch wie bisher aus Huawei + Fronius + Lounge PM.
+4. Energie-Dashboard: Netzbezug/-einspeisung (Zähler), Solar (Huawei, Fronius, Lounge PM), Batterie.
+
+**Etappe 2 – Logik (wenn die Daten ein paar Tage stimmen)**, hinter neuem Gruppenschalter „HA steuert: Energie":
+5. Heizstab 1:1 nachbauen (gleiche Stufen, Fühler `…temperatur_3` ≤ 50 °C und `…temperatur_4` ≤ 45 °C, Akku-Hochrechnung als Template-Sensor).
+6. Go-e: statt der Tabelle den **eingebauten PV-Überschussmodus** der Wallbox nutzen – die go-e-Integration schickt Netz-, PV- und Akku-Leistung an die Wallbox, die regelt dann selbst (feiner als alle 10 min).
+7. Alexa: „Verbrauch/Photovoltaik", „Akku" und (repariert) „Wallbox ein/aus" in die Sprachbefehle.
+8. Monatsertrag als Push statt Mail.
+
+Zwischen Etappe 1 und 2 laufen Heizstab und Überschussladen nicht automatisch. Im Winter unkritisch: Der Heizstab darf von Oktober bis März ohnehin erst bei vollem Akku.
+
+**Danach:** ioBroker-Pi abschalten, offene Updates einspielen.
+
 ## Nächste Schritte
 
 1. ~~Fehlende Geräte in HA: 2× Shelly Button1, Shelly Waschmaschine~~ → am 29.11. eingebunden.
