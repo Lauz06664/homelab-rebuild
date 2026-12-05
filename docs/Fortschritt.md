@@ -599,3 +599,16 @@ proxmox-backup-manager cert info | grep -i fingerprint
 **Zurück, falls nötig:** Gruppe in HA (Technik → Automationen) auf ioBroker stellen und die zugehörigen Skripte wieder starten.
 
 **Als Nächstes:** Huawei → HA, danach ioBroker-Pi abschalten.
+
+---
+
+## 2026-12-05 (abends) — Fehler beim abendlichen Rollladen-Schließen behoben
+
+**Problem:** Um 17:30 sind Esszimmer Süd/Tür, Luftraum unten und alle Wohnzimmer-Rollläden nicht gefahren. Der Shelly von Esszimmer Süd hat einen Befehl mit einem RPC-Fehler abgelehnt; HA bricht ein Skript beim ersten Fehler ab, also kamen die restlichen Rollläden gar nicht mehr dran. Der ioBroker hatte solche Einzelfehler einfach übergangen.
+
+**Behoben:**
+- Alle Rollladen-Befehle und Skript-Aufrufe laufen mit `continue_on_error` – ein einzelner Ausfall stoppt die anderen nicht mehr.
+- Abendliches Schließen (oben und unten) mit zweitem Durchgang nach 60 s für Nachzügler.
+- Nebenbei gefunden: Die Push-Benachrichtigungen gingen nie raus – die Dienste heißen bei der HA-App `notify.mobile_app_…`, nicht `notify.<gerät>`. Korrigiert. Test-Push an beide Handys kam an.
+- Die sechs offenen Rollläden mit dem reparierten Skript geschlossen, ohne Fehler.
+
